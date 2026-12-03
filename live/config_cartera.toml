@@ -1,0 +1,74 @@
+# Cartera intradía (Carver): QQQ EWMAC largos + cortos, USDJPY ruptura asiática continua lenta + gotobi corto.
+# Motor: python -m live.cartera --config live/config_cartera.toml
+# Las rutas relativas son relativas a esta carpeta. Constantes de python -m live.calibrar_cartera (3-dic-2026).
+
+[general]
+mode = "dry_run"        # "dry_run": lee MT5 y registra lo que haría | "live": opera de verdad
+poll_seconds = 2
+state_dir = "state"     # locks_cartera.json
+log_dir = "logs"        # cartera.log, cartera_acciones.csv, cartera_qqq.csv, cartera_usdjpy_*.csv
+stop_file = "STOP"      # si existe: no abre ni amplía; si contiene "flat": cierra todo y no opera
+
+[account]
+capital_eur = 1727      # se usa min(capital_eur, equity); 0 = todo el equity
+risk_target = 0.20      # τ anual de la cartera
+
+[safety]
+max_tick_age_seconds = 120
+deviation_points = 20
+retry_seconds = 5
+
+[mt5]
+path = ""               # ruta a terminal64.exe si hay varios terminales
+expect_server = "Darwinex-Live"
+expect_login = 0        # número de la cuenta real (0 = no se comprueba). Ponlo en el VPS.
+
+# Pesos (handcrafting de Carver): grupo QQQ 50 % y grupo USDJPY 50 %, 25 % por subsistema. IDM = 1,985
+# (correlaciones diarias 2016–2026 entre −0,10 y +0,02; las negativas cuentan como 0).
+# Multiplicador = peso × IDM × τ / vol anual de la unidad del subsistema.
+
+[qqq]
+enabled = true
+symbol = "QQQ"
+magic = 280001
+mult_largos = 0.7888    # 0,25 × 1,985 × 0,20 / 0,1259 (vol de la unidad "largos", estrategia completa a τ 20 %)
+mult_cortos = 0.6336    # 0,25 × 1,985 × 0,20 / 0,1567
+fast1 = 8
+slow1 = 32
+scalar1 = 69.45
+fast2 = 16
+slow2 = 64
+scalar2 = 46.62
+fdm = 1.035
+forecast_cap = 20.0
+buffer_frac = 0.10
+max_leverage = 3.0      # tope de la estrategia completa antes del multiplicador (como el EA)
+bars = 5000             # velas M5 de contado para las EMAs (como el EA)
+start_hm = 1630         # hora del servidor: primera vela de contado
+last_hm = 2255          # última vela en la que se decide
+close_hm = 2258         # cierre diario (hora del servidor)
+early_close_hm = 1955   # cierre en días de media sesión
+extra_early_days = []   # ["2027-11-26"] si hiciera falta añadir alguno
+max_spread = 0.03       # USD: no abrir/ampliar con spread mayor (se espera dentro de la vela)
+max_lots = 12           # tope duro (acciones)
+max_trades_per_day = 60
+
+[usdjpy]
+symbol = "USDJPY"
+enabled_continua = true
+enabled_gotobi = true
+magic_continua = 280011
+magic_gotobi = 280012
+max_leverage = 3.0      # tope de nominal / capital por subsistema (decisión del 3-dic-2026)
+mult_continua = 0.3093  # 0,25 × 1,985 × 0,20 / 0,3210
+mult_gotobi = 0.8433    # 0,25 × 1,985 × 0,20 / 0,1177
+k = 8.6276              # escalar de la continua: media|F| = 10 con todas las velas 2015–dic 2026
+span = 24               # suavizado EWMA de F (velas M5)
+buffer = 1.0            # banda en unidades F/10
+entry_min = 595         # gotobi: 09:55 de Tokio (minutos desde medianoche)
+exit_min = 655          # 10:55 de Tokio
+entry_grace_min = 2     # si no se entra en 2 min (spread, motor parado), se salta el día
+max_spread = 0.012      # JPY (1,2 pips): no abrir/ampliar con spread mayor; cerrar siempre
+max_lots = 0.10         # tope duro por subsistema
+max_trades_per_day_continua = 40
+max_trades_per_day_gotobi = 4

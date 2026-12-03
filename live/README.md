@@ -1,5 +1,44 @@
 # Sistema live (Darwinex MT5 + Python)
 
+> **Desde el 3-dic-2026 el VPS ejecuta la CARTERA INTRADÍA** (abajo). El motor de la S27 (`live.engine`)
+> queda desactivado: `install_cartera.ps1` para y desactiva su tarea `CarverLive`.
+
+## Cartera intradía (`live.cartera`)
+
+Cuatro subsistemas ponderados al estilo Carver (handcrafting: grupo QQQ 50 % y grupo USDJPY 50 %, 25 % cada uno;
+IDM 1,985; τ 20 %). Constantes en [`config_cartera.toml`](config_cartera.toml), calculadas con
+`python -m live.calibrar_cartera`.
+
+| Subsistema | Mágico | Qué hace |
+|---|---|---|
+| QQQ EWMAC largos + cortos | 280001 | La estrategia del EA `EWMAC_Carver_M5` v1.22 (forecast (8,32)+(16,64), M5, plano al cierre 22:58 servidor / 19:55 en media sesión, spread máx. 0,03 $). Una sola posición neta; el objetivo se multiplica por 0,79 si es largo y por 0,63 si es corto (riesgo igual entre lados) |
+| USDJPY ruptura asiática continua lenta | 280011 | Rango 00:00–07:00 Londres; de 07:00 a 16:00, F = clip(k·x, ±20) suavizado EWMA 24 velas, banda ±1,0 unidades; cierre a las 16:00 Londres |
+| USDJPY gotobi corto | 280012 | Días 5/10/15/20/25/último (fin de semana → viernes): venta 09:55 Tokio, recompra 10:55. Si no entra en 2 min, se salta el día |
+
+* Tope de nominal de cada subsistema de USDJPY: **3× el capital** (con ~2.000 USD el gotobi va siempre a 0,06 lotes).
+* Repetición del código live sobre el histórico con 2.000 USD, redondeo y topes (`python -m live.replay_cartera`):
+  Sharpe 0,79 (2016–20) y 0,94 (2021–26), vol ≈ 16 %, caída máx. ≈ −17 %, peor día ≈ −4,6 %.
+* Controles: `STOP` (no abre ni amplía; `flat` cierra todo), bloqueos en `state/locks_cartera.json` (borrar la
+  entrada para reanudar), conciliación por mágico (un cierre manual bloquea el subsistema), máximo de operaciones
+  diarias, `max_lots`, spread máximo para abrir/ampliar (cerrar siempre), ticks viejos, cambio de cuenta → salida,
+  `expect_server` + `expect_login`.
+* Registros: `logs/cartera.log`, `cartera_acciones.csv` (cada orden), `cartera_qqq.csv` (cada vela),
+  `cartera_usdjpy_continua.csv` y `cartera_usdjpy_gotobi.csv`.
+* Pruebas: `python -m pytest live/tests/test_cartera.py -q` (las de paridad con los backtests sólo corren en el PC con datos).
+* **No hay límite de pérdida diaria** ni stop por subsistema: el riesgo lo fijan τ, los topes y el cierre intradía.
+  Si el VPS o MT5 se caen con posición abierta, la posición queda sin gestionar hasta que el motor vuelva (y la de QQQ
+  podría pasar la noche).
+
+Instalación / actualización en el VPS (PowerShell como administrador, MT5 abierto en la cuenta):
+```powershell
+iwr https://raw.githubusercontent.com/dgarciagud/Forex/ccr-cc40f003-7upz2d/live/install_cartera.ps1 -OutFile $env:TEMP\install_cartera.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\install_cartera.ps1 -Mode live
+```
+
+---
+
+# Motor de la S27 (desactivado)
+
 Motor que ejecuta las estrategias de Carver en una cuenta **hedge** de Darwinex desde un VPS
 Windows con MT5 y Python. De momento solo la **estrategia 27** (*safer fast mean reversion*).
 Qué estrategia opera en qué cruce, y con qué lados, se decide en [`config.toml`](config.toml).
