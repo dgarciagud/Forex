@@ -202,3 +202,14 @@ def test_locked_subsystem_still_closes(tmp_path):
     c.order_uj_cont = lambda now, cur: Order(0.0, urgent=True, note="fuera de 07:00–16:00 Londres") if cur else None
     c.cycle()
     assert b.pos[280011] == 0.0
+
+
+def test_no_double_entry_when_mt5_is_very_slow(tmp_path):
+    """Si MT5 tarda más que la espera de execute en mostrar la entrada, no se manda una segunda orden."""
+    from live.cartera import Order
+    b = _FakeBroker(lag=25)
+    c = _cartera(tmp_path, b)
+    c.order_uj_cont = lambda now, cur: Order(-0.06) if cur == 0 else None     # como el gotobi en 'entrar'
+    for _ in range(8):
+        c.cycle()
+    assert len(b.sent) == 1 and b.pos[280011] == -0.06

@@ -338,8 +338,9 @@ class Cartera:
         sub.mismatch += 1
         if sub.mismatch >= 2:
             self.lock(sub, f"posición real {cur:+.2f} distinta de la esperada {sub.last_known:+.2f} (¿cierre manual?)")
-            return False
-        return True
+        # con una discrepancia no se opera en este ciclo: si MT5 aún no muestra la última orden, volver a mandarla
+        # duplicaría la posición (p. ej., una segunda entrada del gotobi). Se espera al siguiente ciclo.
+        return False
 
     # --------------------------------------------------------------- ciclo
     def cycle(self, trade: bool = True) -> None:
