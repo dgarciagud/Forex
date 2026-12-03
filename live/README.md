@@ -11,13 +11,14 @@ IDM 1,985; τ 20 %). Constantes en [`config_cartera.toml`](config_cartera.toml),
 
 | Subsistema | Mágico | Qué hace |
 |---|---|---|
-| QQQ EWMAC largos + cortos | 280001 | La estrategia del EA `EWMAC_Carver_M5` v1.22 (forecast (8,32)+(16,64), M5, plano al cierre 22:58 servidor / 19:55 en media sesión, spread máx. 0,03 $). Una sola posición neta; el objetivo se multiplica por 0,79 si es largo y por 0,63 si es corto (riesgo igual entre lados) |
+| QQQ EWMAC largos + cortos | 280001 | La estrategia del EA `EWMAC_Carver_M5` v1.22 (forecast (8,32)+(16,64), M5, plano al cierre 22:58 servidor / 19:55 en media sesión, spread máx. 0,03 $). Una sola posición neta; el objetivo se multiplica por 0,47 si es largo y por 0,38 si es corto (riesgo igual entre lados; reparto de Carver × 0,6 para que QQQ no domine la cartera) |
 | USDJPY ruptura asiática continua lenta | 280011 | Rango 00:00–07:00 Londres; de 07:00 a 16:00, F = clip(k·x, ±20) suavizado EWMA 24 velas, banda ±1,0 unidades; cierre a las 16:00 Londres |
 | USDJPY gotobi corto | 280012 | Días 5/10/15/20/25/último (fin de semana → viernes): venta 09:55 Tokio, recompra 10:55. Si no entra en 2 min, se salta el día |
 
 * Tope de nominal de cada subsistema de USDJPY: **3× el capital** (con ~2.000 USD el gotobi va siempre a 0,06 lotes).
 * Repetición del código live sobre el histórico con 2.000 USD, redondeo y topes (`python -m live.replay_cartera`):
-  Sharpe 0,79 (2016–20) y 0,94 (2021–26), vol ≈ 16 %, caída máx. ≈ −17 %, peor día ≈ −4,6 %.
+  con QQQ × 0,6, Sharpe 0,97 (2016–20) y 0,91 (2021–26), vol ≈ 11,5 %, caída máx. ≈ −14 %, peor mes ≈ −5 %
+  (con QQQ × 1: Sharpe 0,88, vol 16 %, caída −17,5 %; QQQ era el 71 % del riesgo, con 0,6 el 47 %).
 * Controles: `STOP` (no abre ni amplía; `flat` cierra todo), bloqueos en `state/locks_cartera.json` (borrar la
   entrada para reanudar), conciliación por mágico (un cierre manual bloquea el subsistema), máximo de operaciones
   diarias, `max_lots`, spread máximo para abrir/ampliar (cerrar siempre), ticks viejos, cambio de cuenta → salida,
