@@ -61,7 +61,8 @@ enabled_continua = true
 enabled_gotobi = true
 magic_continua = 280011
 magic_gotobi = 280012
-max_leverage = 3.0      # tope de nominal / capital por subsistema (decisión del 3-dic-2026)
+max_leverage_continua = 5.0  # tope de nominal / capital de la continua (decisión del 3-dic-2026; con la banda de 1,0 casi no actúa)
+max_leverage_gotobi = 3.0    # tope del gotobi: va siempre al tope (~0,06 lotes con ~1.870 USD); peor hora histórica ≈ −2,7 %
 mult_continua = 0.3093  # 0,25 × 1,985 × 0,20 / 0,3210
 mult_gotobi = 0.8433    # 0,25 × 1,985 × 0,20 / 0,1177
 k = 8.6276              # escalar de la continua: media|F| = 10 con todas las velas 2015–dic 2026

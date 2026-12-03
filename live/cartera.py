@@ -231,7 +231,7 @@ class Cartera:
         contract = self.b.mt5.symbol_info(u["symbol"]).trade_contract_size
         cap = self.capital_usd()
         lpu = UJ.lots_per_unit(float(u["mult_continua"]), sig, cap, contract)       # lotes por unidad F/10
-        cap_units = float(u["max_leverage"]) * cap / contract / lpu
+        cap_units = float(u["max_leverage_continua"]) * cap / contract / lpu
         units = UJ.continua_units(cur / lpu, st.f_s, float(u["buffer"]), cap_units)
         step = self.spec_step(u["symbol"])
         new = self.round_lots(units * lpu, step)
@@ -267,7 +267,7 @@ class Cartera:
         sig = self.sigma("usdjpy", u["symbol"], now, UJ.sigma_annual)
         contract = self.b.mt5.symbol_info(u["symbol"]).trade_contract_size
         cap = self.capital_usd()
-        lots = min(UJ.lots_per_unit(float(u["mult_gotobi"]), sig, cap, contract), float(u["max_leverage"]) * cap / contract)
+        lots = min(UJ.lots_per_unit(float(u["mult_gotobi"]), sig, cap, contract), float(u["max_leverage_gotobi"]) * cap / contract)
         new = -self.round_lots(lots, self.spec_step(u["symbol"]))
         new = float(np.clip(new, -self.subs["uj_gotobi"].max_lots, 0.0))
         self.subs["uj_gotobi"].info = {"sigma": round(sig, 4), "lotes": new}

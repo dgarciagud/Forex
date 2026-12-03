@@ -36,16 +36,24 @@ New-Item -ItemType Directory -Force $Base | Out-Null
 
 Step "2. Parar la S27 (tarea $OldTask) y la cartera si ya estaba en marcha"
 foreach ($t in $OldTask, $TaskName) {
-    Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue
+    $task = $null
+    try { $task = Get-ScheduledTask -TaskName $t -ErrorAction Stop } catch { $task = $null }
+    if ($null -eq $task) { Write-Host "no existe la tarea '$t': nada que parar"; continue }
+    try { Stop-ScheduledTask -TaskName $t -ErrorAction Stop } catch { Write-Host "aviso al parar '$t': $($_.Exception.Message)" }
+    if ($t -eq $OldTask) {
+        try { Disable-ScheduledTask -TaskName $t -ErrorAction Stop | Out-Null; Write-Host "tarea '$t' (S27) parada y desactivada" }
+        catch { Write-Host "aviso al desactivar '$t': $($_.Exception.Message)" }
+    }
 }
-Disable-ScheduledTask -TaskName $OldTask -ErrorAction SilentlyContinue | Out-Null
+$otras = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "*Carver*" -and $_.TaskName -ne $TaskName })
+if ($otras.Count) { Write-Host "otras tareas con 'Carver' (revisa que no lancen la S27):" ($otras.TaskName -join ", ") -ForegroundColor Yellow }
 Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
     Where-Object { $_.CommandLine -like "*live.engine*" -or $_.CommandLine -like "*live.cartera*" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Write-Host "parado PID $($_.ProcessId)" }
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host "parado PID $($_.ProcessId) (o ya había terminado)" }
 Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" |
     Where-Object { $_.CommandLine -like "*run_forever.bat*" -or $_.CommandLine -like "*run_cartera.bat*" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-Write-Host "S27 parada y su tarea desactivada (no se borra)"
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Write-Host "S27: procesos de live.engine parados (si había alguno); su tarea, si existe, queda desactivada (no se borra)"
 
 Step "3. Descargar el código (rama $Branch)"
 $Zip = Join-Path $env:TEMP "forex.zip"
@@ -79,7 +87,7 @@ if ($ResetConfig -or -not (Test-Path $Cfg)) {
 } else {
     Write-Host "se conserva tu $Cfg (usa -ResetConfig para rehacerla)"
 }
-Select-String -Path $Cfg -Pattern '^(mode|capital_eur|expect_server|expect_login|max_leverage|enabled\w*) ' | ForEach-Object { $_.Line }
+Select-String -Path $Cfg -Pattern '^(mode|capital_eur|expect_server|expect_login|max_leverage\w*|enabled\w*) ' | ForEach-Object { $_.Line }
 
 Step "6. Pruebas"
 Push-Location $App

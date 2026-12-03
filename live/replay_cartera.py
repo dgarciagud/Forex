@@ -60,7 +60,8 @@ def usdjpy(cap: float, rounding: bool, capped: bool = True) -> tuple[pd.Series, 
     sig = S.daily_vol(uj)
     raw = C.continuous_raw(uj)
     step = 0.01 if rounding else 1e-9
-    lev = u["max_leverage"] if capped else 1e9
+    lev = u["max_leverage_continua"] if capped else 1e9
+    lev_g = u["max_leverage_gotobi"] if capped else 1e9
     cont = {}
     for d, (x, r, cost) in raw.items():
         if d < pd.Timestamp("2016-01-01") or d not in sig.index or not np.isfinite(sig[d]): continue
@@ -82,7 +83,7 @@ def usdjpy(cap: float, rounding: bool, capped: bool = True) -> tuple[pd.Series, 
         if d < pd.Timestamp("2016-01-01"): continue
         s = sig.asof(d) if d not in sig.index else sig[d]
         if not np.isfinite(s): continue
-        lots = min(UJ.lots_per_unit(u["mult_gotobi"], s, cap, 1e5), lev * cap / 1e5)
+        lots = min(UJ.lots_per_unit(u["mult_gotobi"], s, cap, 1e5), lev_g * cap / 1e5)
         lots = round(round(lots / step) * step, 9)
         got[d] = lots * 1e5 * v / cap
     return pd.Series(cont), pd.Series(got)
@@ -98,7 +99,7 @@ def main() -> None:
     cap = float(sys.argv[1]) if len(sys.argv) > 1 else CFG["account"]["capital_eur"] * 1.16
     print(f"capital {cap:.0f} USD")
     res = {}
-    for nm, rnd, capd in (("ideal (sin redondeo ni tope)", False, False), ("código live (redondeo + tope 3x)", True, True)):
+    for nm, rnd, capd in (("ideal (sin redondeo ni tope)", False, False), ("código live (redondeo + topes)", True, True)):
         qd = qqq(cap, rnd)
         c, g = usdjpy(cap, rnd, capd)
         D = pd.DataFrame({"QQQ": qd, "UJ continua": c, "UJ gotobi": g}).loc["2016-01-01":].fillna(0)
@@ -109,7 +110,7 @@ def main() -> None:
         for col in D:
             for a, b in (("2016", "2020"), ("2021", None)):
                 print(f"{col:12s} {a}-{b or 'hoy'}: {stats(D[col].loc[a:b])}")
-    live = res["código live (redondeo + tope 3x)"]
+    live = res["código live (redondeo + topes)"]
     live.to_csv(Path(__file__).parent / "logs" / "replay_cartera_diario.csv")
     print("\ncorrelación (código live):\n", live.corr().round(2).to_string())
     yr = live.groupby(live.index.year).sum() * 100

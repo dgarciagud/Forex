@@ -15,10 +15,10 @@ IDM 1,985; τ 20 %). Constantes en [`config_cartera.toml`](config_cartera.toml),
 | USDJPY ruptura asiática continua lenta | 280011 | Rango 00:00–07:00 Londres; de 07:00 a 16:00, F = clip(k·x, ±20) suavizado EWMA 24 velas, banda ±1,0 unidades; cierre a las 16:00 Londres |
 | USDJPY gotobi corto | 280012 | Días 5/10/15/20/25/último (fin de semana → viernes): venta 09:55 Tokio, recompra 10:55. Si no entra en 2 min, se salta el día |
 
-* Tope de nominal de cada subsistema de USDJPY: **3× el capital** (con ~2.000 USD el gotobi va siempre a 0,06 lotes).
+* Tope de nominal / capital en USDJPY: **5× la continua** (con la banda de 1,0 casi no actúa) y **3× el gotobi** (va siempre al tope: ~0,06 lotes con ~1.870 USD).
 * Repetición del código live sobre el histórico con 2.000 USD, redondeo y topes (`python -m live.replay_cartera`):
-  con QQQ × 0,6, Sharpe 0,97 (2016–20) y 0,91 (2021–26), vol ≈ 11,5 %, caída máx. ≈ −14 %, peor mes ≈ −5 %
-  (con QQQ × 1: Sharpe 0,88, vol 16 %, caída −17,5 %; QQQ era el 71 % del riesgo, con 0,6 el 47 %).
+  con QQQ × 0,6 y topes 5×/3×: Sharpe 0,97 (2016–20) y 0,94 (2021–26), vol ≈ 12–13 %, caída máx. ≈ −15 %,
+  peor día ≈ −3,3 %. (Con QQQ × 1 y 3×/3×: Sharpe 0,88, vol 16 %, caída −17,5 %, QQQ el 71 % del riesgo.)
 * Controles: `STOP` (no abre ni amplía; `flat` cierra todo), bloqueos en `state/locks_cartera.json` (borrar la
   entrada para reanudar), conciliación por mágico (un cierre manual bloquea el subsistema), máximo de operaciones
   diarias, `max_lots`, spread máximo para abrir/ampliar (cerrar siempre), ticks viejos, cambio de cuenta → salida,
