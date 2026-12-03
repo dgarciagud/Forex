@@ -135,3 +135,70 @@ def test_qqq_matches_backtest():
         fc = EQ.forecast(closes[max(0, i - 4999): i + 1], sig, QP)
         diffs.append(abs(fc.f - Fb.iloc[i]))
     assert np.median(diffs) < 0.05 and max(diffs) < 0.5, (np.median(diffs), max(diffs))
+
+
+# ----------------------------------------------------------------------------- motor con un bróker simulado
+class _FakeBroker:
+    """Hedge simulado: la posición nueva tarda `lag` lecturas en verse (como MT5 el 3-dic-2026)."""
+    dry_run = False
+
+    def __init__(self, lag: int = 1):
+        self.pos, self.visible, self.lag, self.pending, self.sent = {}, {}, lag, 0, []
+
+    def account_changed(self):
+        return None
+
+    def tick(self, symbol):
+        import time as _t
+        from types import SimpleNamespace
+        return SimpleNamespace(time=int(_t.time()), bid=160.0, ask=160.005)
+
+    def position_lots(self, symbol, magic):
+        if self.pending > 0:
+            self.pending -= 1
+        else:
+            self.visible[magic] = self.pos.get(magic, 0.0)
+        return self.visible.get(magic, 0.0), 0, 0
+
+    def market(self, symbol, delta, magic, comment):
+        self.pos[magic] = round(self.pos.get(magic, 0.0) + delta, 8)
+        self.pending = self.lag
+        self.sent.append((magic, delta))
+        return True
+
+
+def _cartera(tmp_path, broker):
+    import tomllib
+    from live.cartera import Cartera
+    cfg = tomllib.loads((REPO / "live" / "config_cartera.toml").read_text(encoding="utf-8"))
+    cfg["qqq"]["enabled"] = False
+    cfg["usdjpy"]["enabled_gotobi"] = False
+    c = Cartera(cfg, tmp_path, broker)
+    c.max_tick_age = 10 ** 9
+    return c
+
+
+def test_slow_position_update_does_not_lock(tmp_path):
+    from live.cartera import Order
+    b = _FakeBroker(lag=3)
+    c = _cartera(tmp_path, b)
+    targets = iter([-0.01, -0.02, -0.03] + [-0.03] * 10)
+    c.order_uj_cont = lambda now, cur: Order(next(targets))
+    for _ in range(13):
+        c.cycle()
+    assert c.locks() == {}
+    assert b.pos[280011] == -0.03
+
+
+def test_locked_subsystem_still_closes(tmp_path):
+    from live.cartera import Order
+    b = _FakeBroker(lag=0)
+    b.pos[280011] = -0.05
+    c = _cartera(tmp_path, b)
+    c.lock(c.subs["uj_cont"], "prueba")
+    c.order_uj_cont = lambda now, cur: Order(-0.06)          # ampliar: bloqueado, no se hace
+    c.cycle()
+    assert b.pos[280011] == -0.05
+    c.order_uj_cont = lambda now, cur: Order(0.0, urgent=True, note="fuera de 07:00–16:00 Londres") if cur else None
+    c.cycle()
+    assert b.pos[280011] == 0.0

@@ -307,8 +307,17 @@ class Cartera:
             return
         ok = self.b.market(sub.symbol, delta, sub.magic, f"{sub.name[:20]}")
         sub.trades += 1
+        # MT5 puede tardar en reflejar la operación en positions_get: se espera a verla (hasta ~3 s). Si la orden
+        # salió bien y aún no se ve, se toma el objetivo como posición esperada (si no, la conciliación bloquearía
+        # el subsistema por error, como el 3-dic-2026).
         after = self.b.position_lots(sub.symbol, sub.magic)[0]
-        sub.last_known = after
+        for _ in range(10):
+            if not ok or abs(after - order.lots) < 1e-9:
+                break
+            time.sleep(0.3)
+            after = self.b.position_lots(sub.symbol, sub.magic)[0]
+        sub.last_known = order.lots if ok else after
+        sub.mismatch = 0
         self._csv("cartera_acciones.csv", {"hora": now.isoformat(), "subsistema": sub.name, "simbolo": sub.symbol,
                                            "antes": cur, "objetivo": order.lots, "despues": after, "spread": sp,
                                            "urgente": order.urgent, "ok": ok, "nota": order.note,
@@ -357,14 +366,19 @@ class Cartera:
                 if time.time() - self._local_epoch(t.time) > self.max_tick_age and not self.readonly:
                     continue                                      # precio viejo: mercado cerrado o desconexión
                 cur = self.b.position_lots(sub.symbol, sub.magic)[0]
-                if sub.name in locks:
-                    continue
-                if not self.reconcile(sub, cur):
+                locked = sub.name in locks
+                if not locked and not self.reconcile(sub, cur):
                     continue
                 if stop == "flat":
                     order = Order(0.0, urgent=True, note="STOP flat") if cur != 0 else None
                 else:
                     order = fn(now, cur)
+                if locked:
+                    # bloqueado: no abre ni ajusta, pero SÍ ejecuta los cierres a cero (fin de sesión, fin del gotobi,
+                    # STOP flat): cerrar siempre reduce riesgo y no deja posiciones abiertas de un día para otro.
+                    if order is None or abs(order.lots) > 1e-12 or not order.urgent:
+                        continue
+                    order = Order(0.0, urgent=True, note=f"cierre con bloqueo ({order.note})")
                 if order is not None:
                     self.execute(sub, order, cur, now, max_sp, trade and not self.readonly, stop)
             except SystemExit:
