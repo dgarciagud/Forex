@@ -51,7 +51,7 @@ last_hm = 2255          # última vela en la que se decide
 close_hm = 2258         # cierre diario (hora del servidor)
 early_close_hm = 1955   # cierre en días de media sesión
 extra_early_days = []   # ["2027-11-26"] si hiciera falta añadir alguno
-max_spread = 0.03       # USD: no abrir/ampliar con spread mayor (se espera dentro de la vela)
+max_spread = 0.07       # USD: no abrir/ampliar con spread mayor. Real ≈ 0,04–0,06 (nov-dic 2026); 0,03 bloqueaba casi todo
 max_lots = 12           # tope duro (acciones)
 max_trades_per_day = 60
 

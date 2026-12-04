@@ -11,7 +11,7 @@ IDM 1,985; τ 20 %). Constantes en [`config_cartera.toml`](config_cartera.toml),
 
 | Subsistema | Mágico | Qué hace |
 |---|---|---|
-| QQQ EWMAC largos + cortos | 280001 | La estrategia del EA `EWMAC_Carver_M5` v1.22 (forecast (8,32)+(16,64), M5, plano al cierre 22:58 servidor / 19:55 en media sesión, spread máx. 0,03 $). Una sola posición neta; el objetivo se multiplica por 0,47 si es largo y por 0,38 si es corto (riesgo igual entre lados; reparto de Carver × 0,6 para que QQQ no domine la cartera) |
+| QQQ EWMAC largos + cortos | 280001 | La estrategia del EA `EWMAC_Carver_M5` v1.22 (forecast (8,32)+(16,64), M5, plano al cierre 22:58 servidor / 19:55 en media sesión, spread máx. 0,07 $; el real es ≈ 0,04–0,06). Una sola posición neta; el objetivo se multiplica por 0,47 si es largo y por 0,38 si es corto (riesgo igual entre lados; reparto de Carver × 0,6 para que QQQ no domine la cartera) |
 | USDJPY ruptura asiática continua lenta | 280011 | Rango 00:00–07:00 Londres; de 07:00 a 16:00, F = clip(k·x, ±20) suavizado EWMA 24 velas, banda ±1,0 unidades; cierre a las 16:00 Londres |
 | USDJPY gotobi corto | 280012 | Días 5/10/15/20/25/último (fin de semana → viernes): venta 09:55 Tokio, recompra 10:55. Si no entra en 2 min, se salta el día |
 
